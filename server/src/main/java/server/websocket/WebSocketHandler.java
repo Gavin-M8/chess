@@ -10,7 +10,9 @@ import io.javalin.websocket.WsMessageHandler;
 
 import java.io.IOException;
 
-public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler {
+public class WebSocketHandler implements
+
+        WsConnectHandler, WsMessageHandler, WsCloseHandler {
 
 //    private final ConnectionManager connections = new ConnectionManager();
 
