@@ -21,6 +21,22 @@ public class ServerFacade {
         this.serverURL = serverURL;
     }
 
+        public void connect() {
+
+        }
+
+        public void makeMove() {
+
+        }
+
+        public void leave() {
+
+        }
+
+        public void resign() {
+
+        }
+
         // register user /user POST
         public RegisterResponse register(String username, String password, String email) throws ResponseException {
             String path = "/user";

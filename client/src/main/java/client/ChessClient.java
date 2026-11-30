@@ -2,13 +2,15 @@ package client;
 
 import chess.ChessGame;
 import chess.ChessBoard;
+import com.sun.nio.sctp.Notification;
 import model.ResponseObject.*;
 import ui.EscapeSequences;
+import websocket.messages.*;
 
 import java.util.HashMap;
 import java.util.Map;
 
-public class ChessClient {
+public class ChessClient implements ServerMessageObserver {
 
     private final ServerFacade server;
     public UserState userState = UserState.LOGGED_OUT;
@@ -16,6 +18,8 @@ public class ChessClient {
     private HashMap<Integer, String> gamesList;
     private HashMap<Integer, String> secretGamesList;
     private int gameNumber;
+    private ChessGame currentGame;
+    private ChessGame.TeamColor currentColor;
 
     public ChessClient(String serverURL) {
         this.server = new ServerFacade(serverURL);
@@ -24,6 +28,43 @@ public class ChessClient {
         this.gameNumber = 1;
     }
 
+    @Override
+    public void notify(ServerMessage message) {
+        switch (message.getServerMessageType()) {
+            case LOAD_GAME -> {
+                LoadGameMessage loadGameMessage = (LoadGameMessage) message;
+                currentGame = loadGameMessage.getGame();
+                redrawBoard();
+            }
+            case NOTIFICATION -> {
+                NotificationMessage notificationMessage = (NotificationMessage) message;
+                System.out.println(notificationMessage.getMessage());
+            }
+            case ERROR -> {
+                ErrorMessage errorMessage = (ErrorMessage) message;
+                System.out.println(EscapeSequences.SET_TEXT_BOLD + EscapeSequences.SET_TEXT_COLOR_RED + errorMessage.getMessage() + EscapeSequences.RESET_ALL);
+            }
+        }
+    }
+
+    public String makeMove() {
+        return "[not implemented]";
+    }
+
+    public void highlightMoves() {
+        System.out.println("[not implemented]");
+    }
+
+    public void redrawBoard() {
+        ChessBoard board = currentGame.getBoard();
+        String renderedBoard;
+        if (currentColor == ChessGame.TeamColor.WHITE) {
+            renderedBoard = RenderBoard.renderBoard(board, RenderBoard.RenderPerspective.WHITE);
+        } else {
+            renderedBoard = RenderBoard.renderBoard(board, RenderBoard.RenderPerspective.BLACK);
+        }
+        System.out.println(renderedBoard);
+    }
 
     public String eval(CommandObject command) {
         CommandObject.Command cmd = command.getCommand();
