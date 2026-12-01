@@ -13,12 +13,15 @@ public class ServerFacadeTests {
     private static Server server;
     static ServerFacade facade;
     private String authToken;
+    public static ChessClient chessClient;
 
     @BeforeAll
     public static void init() throws ResponseException, URISyntaxException {
         server = new Server();
         var port = server.run(0);
-        facade = new ServerFacade("http://localhost:" + port);
+        String serverURL = "http://localhost:" + port;
+        chessClient = new ChessClient(serverURL);
+        facade = new ServerFacade(serverURL, chessClient);
         facade.clear();
         System.out.println("Started test HTTP server on " + port);
     }

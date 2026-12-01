@@ -3,22 +3,34 @@ package client;
 import chess.ChessGame;
 import com.google.gson.Gson;
 
+import java.io.IOException;
 import java.net.*;
 import java.net.http.*;
 import java.net.http.HttpRequest.BodyPublisher;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse.BodyHandlers;
 
+import jakarta.websocket.DeploymentException;
 import model.RequestObject.*;
 import model.ResponseObject.*;
+import websocket.messages.ServerMessageObserver;
 
 public class ServerFacade {
 
     private final HttpClient client = HttpClient.newHttpClient();
-    private final String serverURL;
+    private String serverURL;
+    private ServerMessageObserver observer;
+    private WebSocketCommunicator ws;
 
-    public ServerFacade(String serverURL) {
-        this.serverURL = serverURL;
+    public ServerFacade(String serverURL, ServerMessageObserver observer) {
+        try {
+            this.observer = observer;
+            this.serverURL = serverURL;
+            this.ws = new WebSocketCommunicator(serverURL, observer);
+        } catch (Exception e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+
     }
 
         public void connect() {

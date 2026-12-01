@@ -37,6 +37,9 @@ public class CommandObject {
         PLAY_GAME,
         OBSERVE_GAME,
         ADMIN_CLEAR,
+        MAKE_MOVE,
+        LEAVE,
+        RESIGN,
     }
 
     @Override

@@ -2,7 +2,6 @@ package client;
 
 import chess.ChessGame;
 import chess.ChessBoard;
-import com.sun.nio.sctp.Notification;
 import model.ResponseObject.*;
 import ui.EscapeSequences;
 import websocket.messages.*;
@@ -22,7 +21,7 @@ public class ChessClient implements ServerMessageObserver {
     private ChessGame.TeamColor currentColor;
 
     public ChessClient(String serverURL) {
-        this.server = new ServerFacade(serverURL);
+        this.server = new ServerFacade(serverURL, this);
         this.gamesList = new HashMap<>();
         this.secretGamesList = new HashMap<>();
         this.gameNumber = 1;
