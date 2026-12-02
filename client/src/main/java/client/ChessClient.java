@@ -46,15 +46,23 @@ public class ChessClient implements ServerMessageObserver {
         }
     }
 
-    public String makeMove() {
-        return "[not implemented]";
-    }
-
-    public void highlightMoves() {
+    public void makeMove() {
         System.out.println("[not implemented]");
     }
 
-    public void redrawBoard() {
+    public String highlightMoves() {
+        return "[not implemented]";
+    }
+
+    public void leave() {
+
+    }
+
+    public void resign() {
+
+    }
+
+    public String redrawBoard() {
         ChessBoard board = currentGame.getBoard();
         String renderedBoard;
         if (currentColor == ChessGame.TeamColor.WHITE) {
@@ -62,7 +70,7 @@ public class ChessClient implements ServerMessageObserver {
         } else {
             renderedBoard = RenderBoard.renderBoard(board, RenderBoard.RenderPerspective.BLACK);
         }
-        System.out.println(renderedBoard);
+        return renderedBoard;
     }
 
     public String eval(CommandObject command) {
@@ -85,6 +93,20 @@ public class ChessClient implements ServerMessageObserver {
             case PLAY_GAME -> playGame(authToken, params);
             case OBSERVE_GAME -> observeGame(authToken, params);
             case ADMIN_CLEAR -> clear();
+            case MAKE_MOVE -> {
+                makeMove();
+                yield "";
+            }
+            case LEAVE -> {
+                leave();
+                yield "";
+            }
+            case RESIGN -> {
+                resign();
+                yield "";
+            }
+            case REDRAW -> redrawBoard();
+            case HIGHLIGHT -> highlightMoves();
             default -> help();
         };
     }
@@ -102,7 +124,7 @@ public class ChessClient implements ServerMessageObserver {
                     `play <gameNumber> <playerColor>`           join a chess game as a player
                     `observe <gameNumber>`                      join a chess game as an observer
                     """;
-        } else {
+        } else if (userState == UserState.LOGGED_OUT){
             return """
                     Commands:
                     
@@ -110,6 +132,18 @@ public class ChessClient implements ServerMessageObserver {
                     `quit`                                      exit the chess program
                     `register <username> <password> <email>`    register as a new user
                     `login <username> <password>`               login as a returning user
+                    """;
+        } else {
+            return """
+                    Commands:
+                    
+                    `help`                                      print a list of commands
+                    `quit`                                      exit the chess program
+                    `move <startPosition> <endPosition>`        move a chess piece
+                    `leave`                                     leave the game
+                    `resign`                                    forfeit the game
+                    `redraw`                                    redraw the chess board
+                    `highlight <position>`                      highlight the available moves for a piece
                     """;
         }
 

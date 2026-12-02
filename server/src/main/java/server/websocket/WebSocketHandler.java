@@ -14,7 +14,7 @@ public class WebSocketHandler implements
 
         WsConnectHandler, WsMessageHandler, WsCloseHandler {
 
-//    private final ConnectionManager connections = new ConnectionManager();
+    private final ConnectionManager connections = new ConnectionManager();
 
     @Override
     public void handleConnect(WsConnectContext ctx) {

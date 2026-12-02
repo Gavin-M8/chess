@@ -13,6 +13,8 @@ import java.net.http.HttpResponse.BodyHandlers;
 import jakarta.websocket.DeploymentException;
 import model.RequestObject.*;
 import model.ResponseObject.*;
+import websocket.commands.MakeMoveCommand;
+import websocket.commands.UserGameCommand;
 import websocket.messages.ServerMessageObserver;
 
 public class ServerFacade {
@@ -33,20 +35,20 @@ public class ServerFacade {
 
     }
 
-        public void connect() {
-
+        public void connect(UserGameCommand command) {
+            ws.send(command);
         }
 
-        public void makeMove() {
-
+        public void makeMove(MakeMoveCommand command) {
+            ws.send(command);
         }
 
-        public void leave() {
-
+        public void leave(UserGameCommand command) {
+            ws.send(command);
         }
 
-        public void resign() {
-
+        public void resign(UserGameCommand command) {
+            ws.send(command);
         }
 
         // register user /user POST

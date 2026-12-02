@@ -40,6 +40,8 @@ public class CommandObject {
         MAKE_MOVE,
         LEAVE,
         RESIGN,
+        REDRAW,
+        HIGHLIGHT,
     }
 
     @Override
