@@ -4,11 +4,11 @@ import org.eclipse.jetty.websocket.api.Session;
 
 public class Connection {
 
-    private final String username;
+    private final String authToken;
     private final Session session;
 
-    public Connection(String username, Session session) {
-        this.username = username;
+    public Connection(String authToken, Session session) {
+        this.authToken = authToken;
         this.session = session;
     }
 
@@ -24,7 +24,7 @@ public class Connection {
         return session;
     }
 
-    public String getUsername() {
-        return username;
+    public String getAuthToken() {
+        return authToken;
     }
 }

@@ -13,6 +13,14 @@ public class UserService {
         this.da = da;
     }
 
+    public String getUsername(String authToken) {
+        try {
+            return da.getUsername(authToken);
+        } catch (Exception e) {
+            return "Error: " + e.getMessage();
+        }
+    }
+
     public boolean clear() {
         try {
             da.clear();

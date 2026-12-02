@@ -32,11 +32,11 @@ public class ConnectionManager {
         }
     }
 
-    public void broadcast(Integer gameID, String excludeName, ServerMessage message) {
+    public void broadcast(Integer gameID, String excludeToken, ServerMessage message) {
         var gamePool = gamePools.get(gameID);
         for (var connection : gamePool) {
             if (connection.getSession().isOpen()) {
-                if (!connection.getUsername().equals(excludeName)) {
+                if (!connection.getAuthToken().equals(excludeToken)) {
                     connection.send(new Gson().toJson(message));
                 }
             }

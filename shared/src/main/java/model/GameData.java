@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.Objects;
 
 public class GameData {
-    private ChessGame game;
+    public ChessGame game;
     private String gameName;
     private Integer gameID;
     private String whiteUsername;
@@ -33,6 +33,10 @@ public class GameData {
 
     public void setBlackUsername(String blackUsername) {
         this.blackUsername = blackUsername;
+    }
+
+    public ChessGame getChessGame() {
+        return game;
     }
 
     public Map<String, Object> getGame() {

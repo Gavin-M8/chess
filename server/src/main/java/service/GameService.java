@@ -1,10 +1,13 @@
 package service;
 
-import chess.ChessGame;
+import chess.*;
+
 import java.util.ArrayList;
 import java.util.Map;
+
 import dataaccess.DataAccess;
 import dataaccess.DataAccessException;
+import model.GameData;
 
 public class GameService {
 
@@ -88,6 +91,66 @@ public class GameService {
             results.addLast("Error: data access error");
             return results;
         }
+    }
+
+    public Map<String, Object> getGameMap(Integer gameID) {
+        try {
+            return da.getGame(gameID).getGame();
+        } catch (DataAccessException e) {
+            return null;
+        }
+    }
+
+    public ChessGame makeMove(String authToken, Integer gameID, ChessMove move) {
+        try {
+            ChessGame.TeamColor playerColor;
+            GameData gameData = da.getGame(gameID);
+
+            if (da.getUsername(authToken).equals(gameData.getWhiteUsername())) {
+                playerColor = ChessGame.TeamColor.WHITE;
+            } else if (da.getUsername(authToken).equals(gameData.getBlackUsername())) {
+                playerColor = ChessGame.TeamColor.BLACK;
+            } else {
+                return null;
+            }
+
+            ChessGame game = gameData.getChessGame();
+            ChessBoard board = game.getBoard();
+            ChessPosition start = move.getStartPosition();
+            ChessGame.TeamColor moveColor = board.getPiece(start).getTeamColor();
+
+            if (!moveColor.equals(playerColor)) {
+                return null;
+            } else if (game.isGameOver) {
+                return null;
+            } else {
+                try {
+                    game.makeMove(move);
+                    return game;
+                } catch (InvalidMoveException e) {
+                    return null;
+                }
+            }
+
+        } catch (Exception e) {
+            System.out.println("Error: " + e.getMessage());
+            return null;
+        }
+
+    }
+
+    public void setGameStatusOver(Integer gameID) {
+        try {
+            GameData gameData  = da.getGame(gameID);
+            ChessGame game = gameData.getChessGame();
+            game.isGameOver = true;
+            gameData.game = game;
+            da.updateGame(gameID, gameData);
+        } catch (DataAccessException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+
+
     }
 
 

@@ -30,6 +30,7 @@ public interface DataAccess {
     boolean gamesEmpty() throws DataAccessException;
     ArrayList<Map<String, Object>> getGamesList() throws DataAccessException;
     void joinGame(ChessGame.TeamColor playerColor, Integer gameID, String authToken) throws DataAccessException;
+    void updateGame(Integer gameID, GameData game) throws DataAccessException;
 
     // clear data
     void clear() throws DataAccessException;

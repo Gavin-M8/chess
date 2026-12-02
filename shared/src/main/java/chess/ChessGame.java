@@ -14,8 +14,10 @@ public class ChessGame {
 
     private TeamColor teamTurn = TeamColor.WHITE;
     private ChessBoard board = new ChessBoard();
+    public boolean isGameOver;
 
     public ChessGame() {
+        this.isGameOver = false;
         board.resetBoard();
     }
 

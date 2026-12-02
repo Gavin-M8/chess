@@ -140,6 +140,9 @@ public class MemoryDataAccess2 implements DataAccess{
         }
     }
 
+    public void updateGame(Integer gameID, GameData game) {
+
+    }
 
     public void clear() {
         users.clear();

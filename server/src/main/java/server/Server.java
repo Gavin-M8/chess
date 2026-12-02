@@ -15,7 +15,6 @@ public class Server {
 
     private final Javalin javalin;
     private boolean databaseAvailable = true;
-    private final WebSocketHandler webSocketHandler = new WebSocketHandler();
 
     public Server() {
         javalin = Javalin.create(config -> config.staticFiles.add("web"));
@@ -26,6 +25,7 @@ public class Server {
         UserService us = new UserService(dao);
         AuthService as = new AuthService(dao);
         GameService gs = new GameService(dao);
+        WebSocketHandler webSocketHandler = new WebSocketHandler(us, gs);
 
         javalin.ws("/ws", ws -> {
             ws.onConnect(webSocketHandler);
