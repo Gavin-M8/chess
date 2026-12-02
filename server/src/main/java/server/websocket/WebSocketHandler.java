@@ -7,6 +7,8 @@ import io.javalin.websocket.WsConnectContext;
 import io.javalin.websocket.WsConnectHandler;
 import io.javalin.websocket.WsMessageContext;
 import io.javalin.websocket.WsMessageHandler;
+import org.eclipse.jetty.websocket.api.Session;
+import websocket.messages.NotificationMessage;
 
 import java.io.IOException;
 
@@ -31,6 +33,13 @@ public class WebSocketHandler implements
     @Override
     public void handleClose(WsCloseContext ctx) {
         System.out.println("Websocket closed");
+    }
+
+
+    public void leave(String username, Integer gameID, Session session) {
+        connections.remove(gameID, session);
+        connections.broadcast(gameID, username, new NotificationMessage(username + " has left the game."));
+        session.close();
     }
 }
 

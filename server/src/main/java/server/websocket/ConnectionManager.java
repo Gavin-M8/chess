@@ -1,6 +1,8 @@
 package server.websocket;
 
+import com.google.gson.Gson;
 import org.eclipse.jetty.websocket.api.Session;
+import websocket.messages.ServerMessage;
 
 import java.util.HashSet;
 import java.util.Map;
@@ -19,4 +21,37 @@ public class ConnectionManager {
         HashSet<Connection> gamePool = gamePools.computeIfAbsent(gameID, k -> new HashSet<>());
         gamePool.add(connection);
     }
+
+    public void remove(Integer gameID, Session session) {
+        var gamePool = gamePools.get(gameID);
+        if (gamePool != null) {
+            gamePool.removeIf(connection -> connection.getSession().equals(session));
+            if (gamePool.isEmpty()) {
+                gamePools.remove(gameID);
+            }
+        }
+    }
+
+    public void broadcast(Integer gameID, String excludeName, ServerMessage message) {
+        var gamePool = gamePools.get(gameID);
+        for (var connection : gamePool) {
+            if (connection.getSession().isOpen()) {
+                if (!connection.getUsername().equals(excludeName)) {
+                    connection.send(new Gson().toJson(message));
+                }
+            }
+        }
+    }
+
+    public void sendMessage(Session session, ServerMessage message) {
+        try {
+            if (session.isOpen()) {
+                String json = new Gson().toJson(message);
+                session.getRemote().sendString(json);
+            }
+        } catch (Exception e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
+
 }
