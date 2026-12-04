@@ -58,6 +58,11 @@ public class REPL {
             case "play" -> command = CommandObject.Command.PLAY_GAME;
             case "observe" -> command = CommandObject.Command.OBSERVE_GAME;
             case "admin_clear" -> command = CommandObject.Command.ADMIN_CLEAR;
+            case "redraw" -> command = CommandObject.Command.REDRAW;
+            case "leave" -> command = CommandObject.Command.LEAVE;
+            case "resign" -> command = CommandObject.Command.RESIGN;
+            case "move" -> command = CommandObject.Command.MAKE_MOVE;
+            case "highlight" -> command = CommandObject.Command.HIGHLIGHT;
             default -> command = CommandObject.Command.HELP;
         }
         String message;
@@ -72,8 +77,10 @@ public class REPL {
         String stateString;
         if (client.userState == UserState.LOGGED_IN) {
             stateString = "[ logged in ]";
-        } else {
+        } else if (client.userState == UserState.LOGGED_OUT){
             stateString = "[ logged out ]";
+        } else {
+            stateString = "[ in game ] ";
         }
         System.out.print("\n" + EscapeSequences.SET_TEXT_COLOR_BLUE + stateString + " >>> ");
     }

@@ -18,8 +18,8 @@ public class ConnectionManager {
 
     public void add(String authToken, Integer gameID, Session session) {
         Connection connection = new Connection(authToken, session);
-        HashSet<Connection> gamePool = gamePools.computeIfAbsent(gameID, k -> new HashSet<>());
-        gamePool.add(connection);
+        gamePools.computeIfAbsent(gameID, k -> new HashSet<>());
+        gamePools.get(gameID).add(connection);
     }
 
     public void remove(Integer gameID, Session session) {

@@ -26,19 +26,16 @@ public class Server {
         AuthService as = new AuthService(dao);
         GameService gs = new GameService(dao);
         WebSocketHandler webSocketHandler = new WebSocketHandler(us, gs);
-
         javalin.ws("/ws", ws -> {
             ws.onConnect(webSocketHandler);
             ws.onMessage(webSocketHandler);
             ws.onClose(webSocketHandler);
-        });
-
+            });
         javalin.delete("/db", ctx -> {
             if (!databaseAvailable) {ctx.status(500).contentType("application/json").result(gson.toJson("Error: Database unavailable"));}
             boolean didClear = us.clear();
             if (didClear) {ResponseUtilities.sendClearResponse(ctx, 200, null);}
             else {ResponseUtilities.sendClearResponse(ctx, 500, "Error: Server error");}});
-
         javalin.post("/user", ctx -> {
             if (!databaseAvailable) {ctx.status(500).contentType("application/json").result(gson.toJson("Error: Database unavailable"));}
             RequestObject.RegisterRequest req;
@@ -50,7 +47,6 @@ public class Server {
             else if (message.equals("Error: data access error")) {ResponseUtilities.sendRegisterResponse(ctx, 500, null, null, "Error: Server error");}
             else if (message.equals("Error: User already registered")){ResponseUtilities.sendRegisterResponse(ctx, 403, null, null, message);}
             else {ResponseUtilities.sendRegisterResponse(ctx, 400, null, null, message);}});
-
         javalin.post("/session", ctx -> {
             if (!databaseAvailable) {ctx.status(500).contentType("application/json").result(gson.toJson("Error: Database unavailable"));}
             RequestObject.LoginRequest req;
@@ -63,7 +59,6 @@ public class Server {
             else if (!canLogin && message.equals("Error: User not registered")) {ResponseUtilities.sendLoginResponse(ctx, 401, null, null, message);}
             else if (!canLogin && message.equals("Error: Password incorrect")) {ResponseUtilities.sendLoginResponse(ctx, 401, null, null, message);}
             else {ResponseUtilities.sendLoginResponse(ctx, 200, req.username(), message, null);}});
-
         javalin.delete("/session", ctx -> {
             if (!databaseAvailable) {ctx.status(500).contentType("application/json").result(gson.toJson("Error: Database unavailable"));}
             String auth = ctx.header("authorization");
@@ -75,7 +70,6 @@ public class Server {
                 if (!isAuthorized && message.equals("Error: Data access error")) {ResponseUtilities.sendLogoutResponse(ctx, 500, "Error: Server error");}
                 else if (!isAuthorized) {ResponseUtilities.sendLogoutResponse(ctx, 401, "Error: Unauthorized");}
                 else {ResponseUtilities.sendLogoutResponse(ctx, 200, null);}}});
-
         javalin.get("/game", ctx -> {
             if (!databaseAvailable) {ctx.status(500).contentType("application/json").result(gson.toJson("Error: Database unavailable"));}
             String auth = ctx.header("authorization");
@@ -90,7 +84,6 @@ public class Server {
                 } else {
                     ArrayList<Map<String, Object>> gamesList = (ArrayList<Map<String, Object>>) results.getLast();
                     ResponseUtilities.sendListGamesResponse(ctx, 200, gamesList, null);}}});
-
         javalin.post("/game", ctx -> {
             if (!databaseAvailable) {ResponseUtilities.sendCreateGameResponse(ctx, 500, null, "Error: Server error");}
             String auth = ctx.header("authorization");
@@ -106,7 +99,6 @@ public class Server {
                 else if (isAuthorized && gameID != null) {ResponseUtilities.sendCreateGameResponse(ctx, 200, gameID, null);}
                 else if (isAuthorized) {ResponseUtilities.sendCreateGameResponse(ctx, 400, null, "Error: No game name");}
                 else {ResponseUtilities.sendCreateGameResponse(ctx, 401, null, "Error: Unauthorized");}}});
-
         javalin.put("/game", ctx -> {
             if (!databaseAvailable) {ctx.status(500).contentType("application/json").result(gson.toJson("Error: Database unavailable"));}
             String auth = ctx.header("authorization");

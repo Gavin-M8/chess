@@ -52,7 +52,6 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             case LEAVE -> leave(command.getAuthToken(), command.getGameID(), ctx.session);
             case RESIGN -> resign(command, ctx.session);
         }
-        ctx.send(ctx.message());
     }
 
     @Override
@@ -81,6 +80,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     public void connect(UserGameCommand command, Session session) {
         try {
             var game = gs.getGameMap(command.getGameID());
+            var chessGame = gs.getGame(command.getGameID());
 
             String username = us.getUsername(command.getAuthToken());
             String message;
@@ -95,6 +95,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                 message = username + " joined as an observer";
             }
 
+            connections.broadcast(command.getGameID(), null, new LoadGameMessage(chessGame));
             connections.broadcast(command.getGameID(), command.getAuthToken(), new NotificationMessage(message));
         } catch (Exception e) {
             connections.sendMessage(session, new ErrorMessage("Error: Could not connect to game"));

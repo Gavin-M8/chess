@@ -38,7 +38,6 @@ public class ChessGame {
 
     @Override
     public String toString() {
-        board.printBoard();
         return "ChessGame{}";
     }
 

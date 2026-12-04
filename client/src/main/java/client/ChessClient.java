@@ -129,6 +129,7 @@ public class ChessClient implements ServerMessageObserver {
 
     public void leave() {
         server.leave(new UserGameCommand(UserGameCommand.CommandType.LEAVE, authToken, currentGameID));
+        userState = UserState.LOGGED_IN;
     }
 
     public void resign() {
@@ -138,6 +139,7 @@ public class ChessClient implements ServerMessageObserver {
         if (input.equals("yes")) {
             server.resign(new UserGameCommand(UserGameCommand.CommandType.RESIGN, authToken, currentGameID));
         }
+        userState = UserState.LOGGED_IN;
     }
 
     public void connect(UserGameCommand command) {
@@ -309,7 +311,7 @@ public class ChessClient implements ServerMessageObserver {
     public String listGames(String authToken) {
         String formattedGamesList = EscapeSequences.SET_TEXT_UNDERLINE +  "#  Name      white      black" + EscapeSequences.RESET_TEXT_UNDERLINE;
         try {
-            if (authToken == null || userState != UserState.LOGGED_IN) {
+            if (authToken == null || userState == UserState.LOGGED_OUT) {
                 return "Cannot list games, user not logged in";
             }
             else {
@@ -350,11 +352,11 @@ public class ChessClient implements ServerMessageObserver {
 
     public String playGame(String authToken, String[] params) {
         try {
-            if (authToken == null || userState != UserState.LOGGED_IN) {
+            if (authToken == null || userState == UserState.LOGGED_OUT) {
                 return "Cannot play game, user not logged in";
             }
             else if (params == null || params.length != 2) {
-                return "play requires two parameters: <playerColor> <gameNumber>";
+                return "play requires two parameters: <gameNumber> <playerColor>";
             }
             else {
                 String playerColor = params[1];
@@ -383,7 +385,8 @@ public class ChessClient implements ServerMessageObserver {
                     return e.getMessage();
                 }
 
-                currentGameID = getGameID(gameNumber);
+                currentColor = color;
+
                 userState = UserState.IN_GAME;
                 connect(new UserGameCommand(UserGameCommand.CommandType.CONNECT, authToken, currentGameID));
 
@@ -396,7 +399,7 @@ public class ChessClient implements ServerMessageObserver {
 
     public String observeGame(String authToken, String[] params) {
         try {
-            if (authToken == null || userState != UserState.LOGGED_IN) {
+            if (authToken == null || userState == UserState.LOGGED_OUT) {
                 return "Cannot observe game, user not logged in";
             }
             else if (params == null || params.length != 1) {

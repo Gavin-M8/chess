@@ -8,7 +8,9 @@ import websocket.messages.*;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.util.concurrent.CountDownLatch;
 
+@ClientEndpoint
 public class WebSocketCommunicator {
 
     private String url;
@@ -17,19 +19,29 @@ public class WebSocketCommunicator {
 
     public WebSocketCommunicator(String url, ServerMessageObserver observer) throws URISyntaxException, DeploymentException, IOException {
         try {
-            this.url = url;
+            this.url = "ws://localhost:8080";
             this.observer = observer;
             WebSocketContainer container = ContainerProvider.getWebSocketContainer();
-            this.session = container.connectToServer(this, new URI(url + "/ws"));
+            this.session = container.connectToServer(this, new URI("ws://localhost:8080/ws"));
         } catch (Exception e) {
             System.out.println("WebSocket Error: " + e.getMessage());
         }
     }
 
+    @OnOpen
+    public void onOpen(Session session) {
+        this.session = session;
+    }
+
     public void send(UserGameCommand command) {
         try {
             String json = new Gson().toJson(command);
-            this.session.getBasicRemote().sendText(json);
+            if (this.session != null && this.session.isOpen()) {
+                this.session.getBasicRemote().sendText(json);
+            }
+            else {
+                System.out.println("WebSocket Error: session is null or not open");
+            }
         } catch (Exception e) {
             System.out.println("WebSocket Error: " + e.getMessage());
         }
