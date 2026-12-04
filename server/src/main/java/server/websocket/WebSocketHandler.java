@@ -69,9 +69,19 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
 
     public void leave(LeaveGameCommand command,  Session session) {
+        if (command.getAuthToken() == null) {
+            connections.sendMessage(session, new ErrorMessage("Error: Unauthenticated"));
+            return;
+        }
+
         String authToken = command.getAuthToken();
         Integer gameID = command.getGameID();
         ChessGame.TeamColor color = command.getPlayerColor();
+
+        if (color == null) {
+            connections.sendMessage(session, new ErrorMessage("Error: No player color"));
+            return;
+        }
 
         connections.remove(gameID, session);
         String username = us.getUsername(authToken);
@@ -91,6 +101,10 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     }
 
     public void connect(UserGameCommand command, Session session) {
+        if (command.getAuthToken() == null) {
+            connections.sendMessage(session, new ErrorMessage("Error: Unauthenticated"));
+            return;
+        }
         try {
             var game = gs.getGameMap(command.getGameID());
             ChessGame chessGame = gs.getGame(command.getGameID());
@@ -116,7 +130,18 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     }
 
     public void makeMove(MakeMoveCommand command, Session session) {
+        if (command.getAuthToken() == null) {
+            connections.sendMessage(session, new ErrorMessage("Error: Unauthenticated"));
+            return;
+        }
+
         String moverUsername = us.getUsername(command.getAuthToken());
+
+        if (moverUsername == null) {
+            connections.sendMessage(session, new ErrorMessage("Error: Unauthenticated"));
+            return;
+        }
+
         var gameInfo = gs.getGameMap(command.getGameID());
         ChessGame game = gs.getGame(command.getGameID());
         String whiteUsername = (String) gameInfo.get("whiteUsername");
@@ -131,6 +156,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
         if (game.isGameOver) {
             connections.sendMessage(session, new ErrorMessage("Error: game is already over"));
+            return;
         }
 
         ChessGame result = gs.makeMove(command.getAuthToken(), command.getGameID(), command.getMove());
@@ -165,9 +191,20 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     }
 
     public void resign(ResignCommand command, Session session) {
+        if (command.getAuthToken() == null) {
+            connections.sendMessage(session, new ErrorMessage("Error: Unauthenticated"));
+            return;
+        }
+
         String authToken = command.getAuthToken();
         String username = us.getUsername(authToken);
         ChessGame.TeamColor color = command.getPlayerColor();
+
+        if (color == null) {
+            connections.sendMessage(session, new ErrorMessage("Error: No player color"));
+            return;
+        }
+
         Integer gameID = command.getGameID();
         var gameMap = gs.getGameMap(gameID);
 

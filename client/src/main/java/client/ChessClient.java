@@ -110,10 +110,19 @@ public class ChessClient implements ServerMessageObserver {
         char colChar = positionString.charAt(0);
         char rowChar = positionString.charAt(1);
 
-        int col = colChar - 'a' + 1;
-        int row = rowChar = '0';
+        int col = 0;
+        switch (colChar) {
+            case 'a' -> col = 1;
+            case 'b' -> col = 2;
+            case 'c' -> col = 3;
+            case 'd' -> col = 4;
+            case 'e' -> col = 5;
+            case 'f' -> col = 6;
+            case 'g' -> col = 7;
+            case 'h' -> col = 8;
+        }
 
-        return new ChessPosition(row, col);
+        return new ChessPosition(rowChar, col);
     }
 
     public String highlightMoves() {
