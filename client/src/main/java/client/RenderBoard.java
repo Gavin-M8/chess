@@ -1,15 +1,14 @@
 package client;
 
-import chess.ChessBoard;
-import chess.ChessGame;
-import chess.ChessPiece;
-import chess.ChessPosition;
+import chess.*;
 
 import ui.EscapeSequences;
 
+import java.util.Collection;
+
 public class RenderBoard {
 
-    public static String renderBoard(ChessBoard board, RenderPerspective color) {
+    public static String renderBoard(ChessBoard board, RenderPerspective color, Collection<ChessMove> validMoves) {
         StringBuilder boardString = new StringBuilder();
 
         if (color == RenderPerspective.WHITE) {
@@ -18,7 +17,7 @@ public class RenderBoard {
                 boardString.append(EscapeSequences.SET_BG_COLOR_WHITE + EscapeSequences.SET_TEXT_COLOR_BLACK);
                 boardString.append(" ").append(row).append(" ");
                 for (int col = 1; col <= 8; col++) {
-                    String rowString = addRow(row, col, board);
+                    String rowString = addRow(row, col, board, validMoves);
                     boardString.append(rowString);
                 }
                 boardString.append(EscapeSequences.SET_BG_COLOR_WHITE + EscapeSequences.SET_TEXT_COLOR_BLACK);
@@ -33,7 +32,7 @@ public class RenderBoard {
                 boardString.append(EscapeSequences.SET_BG_COLOR_WHITE + EscapeSequences.SET_TEXT_COLOR_BLACK);
                 boardString.append(" ").append(row).append(" ");
                 for (int col = 8; col >= 1; col--) {
-                    String rowString = addRow(row, col, board);
+                    String rowString = addRow(row, col, board, validMoves);
                     boardString.append(rowString);
                 }
                 boardString.append(EscapeSequences.SET_BG_COLOR_WHITE + EscapeSequences.SET_TEXT_COLOR_BLACK);
@@ -66,9 +65,30 @@ public class RenderBoard {
         BLACK,
     }
 
-    public static String getSquareColor(boolean isWhite) {
-        if (isWhite) return EscapeSequences.SET_BG_COLOR_LIGHT_GREY;
-        else return EscapeSequences.SET_BG_COLOR_DARK_GREY;
+    public static boolean isHighlighted(ChessPosition position, Collection<ChessMove> moves) {
+        if (moves == null) {
+            return false;
+        }
+        for (ChessMove move : moves) {
+            if (move.getEndPosition().equals(position)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static String getSquareColor(boolean isWhite, boolean highlighted) {
+        if (isWhite && highlighted) {
+            return EscapeSequences.SET_BG_COLOR_GREEN;
+        }
+        else if (!isWhite && highlighted) {
+            return EscapeSequences.SET_BG_COLOR_DARK_GREEN;
+        } else if (isWhite) {
+            return EscapeSequences.SET_BG_COLOR_LIGHT_GREY;
+        }
+        else {
+            return EscapeSequences.SET_BG_COLOR_DARK_GREY;
+        }
     }
 
     public static String getPieceColor(ChessGame.TeamColor color) {
@@ -84,11 +104,12 @@ public class RenderBoard {
         return EscapeSequences.SET_BG_COLOR_WHITE + EscapeSequences.SET_TEXT_COLOR_BLACK + "    a  b  c  d  e  f  g  h    " + EscapeSequences.RESET_BG_COLOR;
     }
 
-    public static String addRow(int row, int col, ChessBoard board) {
+    public static String addRow(int row, int col, ChessBoard board, Collection<ChessMove> moves) {
         String result = "";
         boolean isWhite = (row + col) % 2 == 1;
-        ChessPiece piece = board.getPiece(new ChessPosition(row, col));
-        result += getSquareColor(isWhite);
+        ChessPosition position = new ChessPosition(row, col);
+        ChessPiece piece = board.getPiece(position);
+        result += getSquareColor(isWhite, isHighlighted(position, moves));
 
         if (piece != null) {
             result += getPieceColor(piece.getTeamColor());

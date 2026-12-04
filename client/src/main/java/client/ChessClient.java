@@ -4,11 +4,10 @@ import chess.*;
 import model.ResponseObject.*;
 import ui.EscapeSequences;
 import websocket.commands.MakeMoveCommand;
+import websocket.commands.UserGameCommand;
 import websocket.messages.*;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Scanner;
+import java.util.*;
 
 public class ChessClient implements ServerMessageObserver {
 
@@ -35,7 +34,7 @@ public class ChessClient implements ServerMessageObserver {
             case LOAD_GAME -> {
                 LoadGameMessage loadGameMessage = (LoadGameMessage) message;
                 currentGame = loadGameMessage.getGame();
-                redrawBoard();
+                redrawBoard(null);
             }
             case NOTIFICATION -> {
                 NotificationMessage notificationMessage = (NotificationMessage) message;
@@ -116,24 +115,42 @@ public class ChessClient implements ServerMessageObserver {
     }
 
     public String highlightMoves() {
-        return "[not implemented]";
+        Scanner scanner = new Scanner(System.in);
+        System.out.print("Which piece's moves would you like to highlight? (ex: `e2`): ");
+        String input = scanner.nextLine();
+        if (!input.matches("^[a-h][1-8]$")) {
+            return "Error: invalid position";
+        } else {
+            ChessPosition position = stringToPosition(input);
+            Collection<ChessMove> moves = currentGame.validMoves(position);
+            return redrawBoard(moves);
+        }
     }
 
     public void leave() {
-
+        server.leave(new UserGameCommand(UserGameCommand.CommandType.LEAVE, authToken, currentGameID));
     }
 
     public void resign() {
-
+        Scanner scanner = new Scanner(System.in);
+        System.out.print("Are you sure you want to resign? (yes/no): ");
+        String input = scanner.nextLine().toLowerCase(Locale.ROOT);
+        if (input.equals("yes")) {
+            server.resign(new UserGameCommand(UserGameCommand.CommandType.RESIGN, authToken, currentGameID));
+        }
     }
 
-    public String redrawBoard() {
+    public void connect(UserGameCommand command) {
+        server.connect(command);
+    }
+
+    public String redrawBoard(Collection<ChessMove> moves) {
         ChessBoard board = currentGame.getBoard();
         String renderedBoard;
         if (currentColor == ChessGame.TeamColor.WHITE) {
-            renderedBoard = RenderBoard.renderBoard(board, RenderBoard.RenderPerspective.WHITE);
+            renderedBoard = RenderBoard.renderBoard(board, RenderBoard.RenderPerspective.WHITE, moves);
         } else {
-            renderedBoard = RenderBoard.renderBoard(board, RenderBoard.RenderPerspective.BLACK);
+            renderedBoard = RenderBoard.renderBoard(board, RenderBoard.RenderPerspective.BLACK, moves);
         }
         return renderedBoard;
     }
@@ -170,7 +187,7 @@ public class ChessClient implements ServerMessageObserver {
                 resign();
                 yield "";
             }
-            case REDRAW -> redrawBoard();
+            case REDRAW -> redrawBoard(null);
             case HIGHLIGHT -> highlightMoves();
             default -> help();
         };
@@ -360,23 +377,17 @@ public class ChessClient implements ServerMessageObserver {
                     return "Invalid gameNumber: game does not exist";
                 }
                 try {
-                    JoinGameResponse response = server.joinGame(authToken, color, getGameID(gameNumberInput));
+                    server.joinGame(authToken, color, getGameID(gameNumberInput));
                     currentGameID = getGameID(gameNumberInput);
                 } catch (ResponseException e) {
                     return e.getMessage();
                 }
 
-                // FIX ALL OF THIS PLACEHOLDER CODE
+                currentGameID = getGameID(gameNumber);
+                userState = UserState.IN_GAME;
+                connect(new UserGameCommand(UserGameCommand.CommandType.CONNECT, authToken, currentGameID));
 
-                ChessGame game = new ChessGame();
-                ChessBoard board = game.getBoard();
-                board.resetBoard();
-                String renderedBoard;
-
-                if (playerColor.equals("white")) {renderedBoard = RenderBoard.renderBoard(board, RenderBoard.RenderPerspective.WHITE);}
-                else {renderedBoard = RenderBoard.renderBoard(board, RenderBoard.RenderPerspective.BLACK);}
-
-                return String.format("Joined game %s as %s \n\n%s", gameNumberInput, playerColor, renderedBoard);
+                return String.format("Joined game %s as %s", gameNumberInput, playerColor);
             }
         } catch (Throwable e) {
             return e.getMessage();
@@ -402,16 +413,10 @@ public class ChessClient implements ServerMessageObserver {
                     return "Invalid gameNumber: game does not exist";
                 }
                 currentGameID = getGameID(gameNumber);
+                userState = UserState.IN_GAME;
+                connect(new UserGameCommand(UserGameCommand.CommandType.CONNECT, authToken, currentGameID));
 
-                // FIX ALL OF THIS PLACEHOLDER CODE
-
-                ChessGame game = new ChessGame();
-                ChessBoard board = game.getBoard();
-                board.resetBoard();
-
-                String renderedBoard = RenderBoard.renderBoard(board, RenderBoard.RenderPerspective.WHITE);
-
-                return String.format("Observing game %s\n\n%s", gameNumber, renderedBoard);
+                return "Observing game " + gameNumber;
             }
         } catch (Throwable e) {
             return String.format("%s", e.getMessage());
