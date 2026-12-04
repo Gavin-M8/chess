@@ -1,14 +1,14 @@
 package client;
 
-import chess.ChessGame;
-import chess.ChessBoard;
-import chess.ChessPosition;
+import chess.*;
 import model.ResponseObject.*;
 import ui.EscapeSequences;
+import websocket.commands.MakeMoveCommand;
 import websocket.messages.*;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Scanner;
 
 public class ChessClient implements ServerMessageObserver {
 
@@ -19,6 +19,7 @@ public class ChessClient implements ServerMessageObserver {
     private HashMap<Integer, String> secretGamesList;
     private int gameNumber;
     private ChessGame currentGame;
+    private Integer currentGameID;
     private ChessGame.TeamColor currentColor;
 
     public ChessClient(String serverURL) {
@@ -47,9 +48,61 @@ public class ChessClient implements ServerMessageObserver {
         }
     }
 
-    public void makeMove() {
-        System.out.println("[not implemented]");
+    public void makeMove(String authToken, String[] params) {
+        ChessBoard board = currentGame.getBoard();
+        Scanner scanner = new Scanner(System.in);
+        
+        if (params.length != 2) {
+            System.out.println("move requires two parameters: <startPosition> <endPosition>");
+        } else if (moveSyntaxValid(params)) {
+            ChessPosition startPos = stringToPosition(params[0]);
+            ChessPosition endPos = stringToPosition(params[1]);
+            ChessPiece.PieceType promotionPiece = null;
+            if  (canPromote(board, startPos, endPos)) {
+                System.out.print("Promote to (Q, R, B, N): ");
+                String choice = scanner.nextLine().toUpperCase();
+                try {
+                    promotionPiece = parsePromotionPiece(choice);
+                } catch (InvalidMoveException e) {
+                    System.out.println(e.getMessage());
+                }
+            }
+            ChessMove move = new ChessMove(startPos, endPos, promotionPiece);
+            server.makeMove(new MakeMoveCommand(authToken, currentGameID, move));
+        } else {
+            System.out.println("Error: Invalid move syntax, must be of the form: `move a2 a3`");
+        }
+    }
 
+    public boolean moveSyntaxValid(String[] params) {
+        String startPos = params[0];
+        String endPos = params[1];
+        return ((startPos.matches("^[a-h][1-8]$")) && (endPos.matches("^[a-h][1-8]$")));
+    }
+    
+    public boolean canPromote(ChessBoard board, ChessPosition startPosition, ChessPosition endPosition) {
+        if (board.getPiece(startPosition).getPieceType() == ChessPiece.PieceType.PAWN) {
+            if (isPromotionRow(board.getPiece(startPosition).getTeamColor(), endPosition.getRow())) {
+                return true;
+            }
+        }
+        return false;
+    }
+    
+    public boolean isPromotionRow(ChessGame.TeamColor playerColor, int endRow) {
+        if (playerColor == ChessGame.TeamColor.WHITE && endRow == 8) {
+            return true;
+        } else return playerColor == ChessGame.TeamColor.BLACK && endRow == 1;
+    }
+    
+    public ChessPiece.PieceType parsePromotionPiece(String input) throws InvalidMoveException{
+        return switch (input) {
+            case "Q" -> ChessPiece.PieceType.QUEEN;
+            case "R" -> ChessPiece.PieceType.ROOK;
+            case "B" -> ChessPiece.PieceType.BISHOP;
+            case "N" -> ChessPiece.PieceType.KNIGHT;
+            default -> throw new InvalidMoveException("Error: invalid promotion piece");
+        };
     }
 
     public ChessPosition stringToPosition(String positionString) {
@@ -106,7 +159,7 @@ public class ChessClient implements ServerMessageObserver {
             case OBSERVE_GAME -> observeGame(authToken, params);
             case ADMIN_CLEAR -> clear();
             case MAKE_MOVE -> {
-                makeMove();
+                makeMove(authToken, params);
                 yield "";
             }
             case LEAVE -> {
@@ -308,9 +361,13 @@ public class ChessClient implements ServerMessageObserver {
                 }
                 try {
                     JoinGameResponse response = server.joinGame(authToken, color, getGameID(gameNumberInput));
+                    currentGameID = getGameID(gameNumberInput);
                 } catch (ResponseException e) {
                     return e.getMessage();
                 }
+
+                // FIX ALL OF THIS PLACEHOLDER CODE
+
                 ChessGame game = new ChessGame();
                 ChessBoard board = game.getBoard();
                 board.resetBoard();
@@ -332,7 +389,7 @@ public class ChessClient implements ServerMessageObserver {
                 return "Cannot observe game, user not logged in";
             }
             else if (params == null || params.length != 1) {
-                return "observe_game requires one parameters: <gameID>";
+                return "observe_game requires one parameters: <gameNumber>";
             }
             else {
                 int gameNumber;
@@ -344,6 +401,10 @@ public class ChessClient implements ServerMessageObserver {
                 if (!gamesList.containsKey(gameNumber)) {
                     return "Invalid gameNumber: game does not exist";
                 }
+                currentGameID = getGameID(gameNumber);
+
+                // FIX ALL OF THIS PLACEHOLDER CODE
+
                 ChessGame game = new ChessGame();
                 ChessBoard board = game.getBoard();
                 board.resetBoard();
@@ -357,7 +418,6 @@ public class ChessClient implements ServerMessageObserver {
         }
     }
 
-    // clear
     public String clear() {
         try {
             server.clear();
