@@ -154,6 +154,8 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         } else {
             gs.setGameStatusOver(gameID);
             connections.broadcast(gameID, null, new NotificationMessage(username + " resigned. " + opponentUsername + " wins!"));
+            connections.remove(gameID, session);
+            session.close();
         }
     }
 
