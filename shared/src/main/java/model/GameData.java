@@ -39,6 +39,10 @@ public class GameData {
         return game;
     }
 
+    public void setGame(ChessGame newGame) {
+        this.game = newGame;
+    }
+
     public Map<String, Object> getGame() {
         Map<String, Object> map = new HashMap<>();
                 map.put("gameID", gameID);

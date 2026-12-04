@@ -147,6 +147,18 @@ public class GameService {
 
     }
 
+    public void updateGame(Integer gameID, String whiteUsername, String blackUsername, ChessGame game) {
+        try {
+            GameData gameData  = da.getGame(gameID);
+            gameData.setWhiteUsername(whiteUsername);
+            gameData.setBlackUsername(blackUsername);
+            gameData.setGame(game);
+            da.updateGame(gameID, gameData);
+        } catch (DataAccessException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
+
     public void setGameStatusOver(Integer gameID) {
         try {
             GameData gameData  = da.getGame(gameID);
