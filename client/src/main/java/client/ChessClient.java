@@ -2,6 +2,7 @@ package client;
 
 import chess.ChessGame;
 import chess.ChessBoard;
+import chess.ChessPosition;
 import model.ResponseObject.*;
 import ui.EscapeSequences;
 import websocket.messages.*;
@@ -48,6 +49,17 @@ public class ChessClient implements ServerMessageObserver {
 
     public void makeMove() {
         System.out.println("[not implemented]");
+
+    }
+
+    public ChessPosition stringToPosition(String positionString) {
+        char colChar = positionString.charAt(0);
+        char rowChar = positionString.charAt(1);
+
+        int col = colChar - 'a' + 1;
+        int row = rowChar = '0';
+
+        return new ChessPosition(row, col);
     }
 
     public String highlightMoves() {

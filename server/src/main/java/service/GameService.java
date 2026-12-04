@@ -101,6 +101,14 @@ public class GameService {
         }
     }
 
+    public ChessGame getGame(Integer gameID) {
+        try {
+            return da.getGame(gameID).getChessGame();
+        } catch (DataAccessException e) {
+            return null;
+        }
+    }
+
     public ChessGame makeMove(String authToken, Integer gameID, ChessMove move) {
         try {
             ChessGame.TeamColor playerColor;

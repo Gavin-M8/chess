@@ -1,6 +1,7 @@
 package server.websocket;
 
 import chess.ChessGame;
+import chess.ChessPosition;
 import com.google.gson.Gson;
 import io.javalin.websocket.WsCloseContext;
 import io.javalin.websocket.WsCloseHandler;
@@ -16,6 +17,8 @@ import websocket.commands.UserGameCommand;
 import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
+
+import java.util.Map;
 
 public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler {
 
@@ -47,7 +50,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                 makeMove(moveCommand, ctx.session);
             }
             case LEAVE -> leave(command.getAuthToken(), command.getGameID(), ctx.session);
-            case RESIGN -> resign();
+            case RESIGN -> resign(command, ctx.session);
         }
         ctx.send(ctx.message());
     }
@@ -66,8 +69,26 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     }
 
     public void connect(UserGameCommand command, Session session) {
+        try {
+            var game = gs.getGameMap(command.getGameID());
 
+            String username = us.getUsername(command.getAuthToken());
+            String message;
 
+            connections.add(command.getAuthToken(), command.getGameID(), session);
+
+            if (username.equals(game.get("whiteUsername"))) {
+                message = username + " joined as White";
+            } else if (username.equals(game.get("blackUsername"))) {
+                message = username + " joined as Black";
+            } else {
+                message = username + " joined as an observer";
+            }
+
+            connections.broadcast(command.getGameID(), command.getAuthToken(), new NotificationMessage(message));
+        } catch (Exception e) {
+            connections.sendMessage(session, new ErrorMessage("Error: Could not connect to game"));
+        }
     }
 
     public void makeMove(MakeMoveCommand command, Session session) {
@@ -87,14 +108,60 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         if (result == null) {
             connections.sendMessage(session, new ErrorMessage("Invalid move"));
         } else {
-            // account for normal moves, check, checkmate, and stalemate
-            connections.broadcast(command.getGameID(), command.getAuthToken(), new LoadGameMessage(result));
-            connections.broadcast(command.getGameID(), command.getAuthToken(), new NotificationMessage(""));
+            ChessGame.TeamColor nextTurnColor = result.getTeamTurn();
+            String startPosString = positionToString(command.getMove().getStartPosition());
+            String endPosString = positionToString(command.getMove().getEndPosition());
+
+            if (result.isInStalemate(nextTurnColor)) {
+                connections.broadcast(command.getGameID(), command.getAuthToken(), new LoadGameMessage(result));
+                connections.broadcast(command.getGameID(), command.getAuthToken(), new NotificationMessage(moverUsername + " moved from " + startPosString + " to " + endPosString));
+                connections.broadcast(command.getGameID(), command.getAuthToken(), new NotificationMessage("Stalemate! it's a tie"));
+                gs.setGameStatusOver(command.getGameID());
+            } else if (result.isInCheckmate(nextTurnColor)) {
+                connections.broadcast(command.getGameID(), command.getAuthToken(), new LoadGameMessage(result));
+                connections.broadcast(command.getGameID(), command.getAuthToken(), new NotificationMessage(moverUsername + " moved from " + startPosString + " to " + endPosString));
+                connections.broadcast(command.getGameID(), command.getAuthToken(), new NotificationMessage("Checkmate! " + moverUsername + " wins!"));
+                gs.setGameStatusOver(command.getGameID());
+            } else if (result.isInCheck(nextTurnColor)) {
+                connections.broadcast(command.getGameID(), command.getAuthToken(), new LoadGameMessage(result));
+                connections.broadcast(command.getGameID(), command.getAuthToken(), new NotificationMessage(moverUsername + " moved from " + startPosString + " to " + endPosString));
+                connections.broadcast(command.getGameID(), command.getAuthToken(), new NotificationMessage(opponentUsername + "is in check!"));
+            } else {
+                connections.broadcast(command.getGameID(), command.getAuthToken(), new LoadGameMessage(result));
+                connections.broadcast(command.getGameID(), command.getAuthToken(), new NotificationMessage(moverUsername + " moved from " + startPosString + " to " + endPosString));
+            }
         }
     }
 
-    public void resign() {
+    public void resign(UserGameCommand command, Session session) {
+        String authToken = command.getAuthToken();
+        String username = us.getUsername(authToken);
+        Integer gameID = command.getGameID();
 
+        String opponentUsername;
+        var gameMap = gs.getGameMap(gameID);
+        ChessGame game = gs.getGame(gameID);
+        if (username.equals(gameMap.get("whiteUsername"))) {
+            opponentUsername = (String) gameMap.get("blackUsername");
+        } else {
+            opponentUsername = (String) gameMap.get("whiteUsername");
+        }
+
+        if (game == null) {
+            connections.sendMessage(session, new ErrorMessage("Error: game not valid"));
+        } else if (game.isGameOver) {
+            connections.sendMessage(session, new ErrorMessage("Error: cannot resign, game is already over"));
+        } else {
+            gs.setGameStatusOver(gameID);
+            connections.broadcast(gameID, null, new NotificationMessage(username + " resigned. " + opponentUsername + " wins!"));
+        }
+    }
+
+    public String positionToString(ChessPosition position) {
+        char col = (char) ('a' + position.getColumn() - 1);
+        int row = position.getRow();
+
+        return "" + col + row;
     }
 }
 
