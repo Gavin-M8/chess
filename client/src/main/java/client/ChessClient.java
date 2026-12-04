@@ -3,7 +3,9 @@ package client;
 import chess.*;
 import model.ResponseObject.*;
 import ui.EscapeSequences;
+import websocket.commands.LeaveGameCommand;
 import websocket.commands.MakeMoveCommand;
+import websocket.commands.ResignCommand;
 import websocket.commands.UserGameCommand;
 import websocket.messages.*;
 
@@ -128,7 +130,8 @@ public class ChessClient implements ServerMessageObserver {
     }
 
     public void leave() {
-        server.leave(new UserGameCommand(UserGameCommand.CommandType.LEAVE, authToken, currentGameID));
+        server.ensureWebSocket();
+        server.leave(new LeaveGameCommand(authToken, currentGameID, currentColor));
         userState = UserState.LOGGED_IN;
     }
 
@@ -137,7 +140,8 @@ public class ChessClient implements ServerMessageObserver {
         System.out.print("Are you sure you want to resign? (yes/no): ");
         String input = scanner.nextLine().toLowerCase(Locale.ROOT);
         if (input.equals("yes")) {
-            server.resign(new UserGameCommand(UserGameCommand.CommandType.RESIGN, authToken, currentGameID));
+            server.ensureWebSocket();
+            server.resign(new ResignCommand(authToken, currentGameID, currentColor));
         }
         userState = UserState.LOGGED_IN;
     }

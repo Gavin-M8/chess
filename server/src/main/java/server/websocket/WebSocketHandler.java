@@ -12,7 +12,9 @@ import io.javalin.websocket.WsMessageHandler;
 import org.eclipse.jetty.websocket.api.Session;
 import service.GameService;
 import service.UserService;
+import websocket.commands.LeaveGameCommand;
 import websocket.commands.MakeMoveCommand;
+import websocket.commands.ResignCommand;
 import websocket.commands.UserGameCommand;
 import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
@@ -49,8 +51,14 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                 MakeMoveCommand moveCommand = new Gson().fromJson(json, MakeMoveCommand.class);
                 makeMove(moveCommand, ctx.session);
             }
-            case LEAVE -> leave(command.getAuthToken(), command.getGameID(), ctx.session);
-            case RESIGN -> resign(command, ctx.session);
+            case LEAVE -> {
+                LeaveGameCommand leaveGameCommand = new Gson().fromJson(json, LeaveGameCommand.class);
+                leave(leaveGameCommand, ctx.session);
+            }
+            case RESIGN -> {
+                ResignCommand resignCommand = new Gson().fromJson(json, ResignCommand.class);
+                resign(resignCommand, ctx.session);
+            }
         }
     }
 
@@ -60,27 +68,32 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     }
 
 
-    public void leave(String authToken, Integer gameID, Session session) {
+    public void leave(LeaveGameCommand command,  Session session) {
+        String authToken = command.getAuthToken();
+        Integer gameID = command.getGameID();
+        ChessGame.TeamColor color = command.getPlayerColor();
+
         connections.remove(gameID, session);
         String username = us.getUsername(authToken);
         var gameMap = gs.getGameMap(gameID);
         String whiteUsername = (String) gameMap.get("whiteUsername");
         String blackUsername = (String) gameMap.get("blackUsername");
         var game = gs.getGame(gameID);
-        if (username.equals(whiteUsername)) {
+
+        if (color.equals(ChessGame.TeamColor.WHITE)) {
             gs.updateGame(gameID, null, blackUsername, game);
-        } else if (username.equals(blackUsername)){
+        } else if (color.equals(ChessGame.TeamColor.BLACK)){
             gs.updateGame(gameID, whiteUsername, null, game);
         }
 
+
         connections.broadcast(gameID, authToken, new NotificationMessage(username + " has left the game."));
-        session.close();
     }
 
     public void connect(UserGameCommand command, Session session) {
         try {
             var game = gs.getGameMap(command.getGameID());
-            var chessGame = gs.getGame(command.getGameID());
+            ChessGame chessGame = gs.getGame(command.getGameID());
 
             String username = us.getUsername(command.getAuthToken());
             String message;
@@ -95,7 +108,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                 message = username + " joined as an observer";
             }
 
-            connections.broadcast(command.getGameID(), null, new LoadGameMessage(chessGame));
+            connections.sendMessage(session, new LoadGameMessage(chessGame));
             connections.broadcast(command.getGameID(), command.getAuthToken(), new NotificationMessage(message));
         } catch (Exception e) {
             connections.sendMessage(session, new ErrorMessage("Error: Could not connect to game"));
@@ -151,9 +164,10 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         }
     }
 
-    public void resign(UserGameCommand command, Session session) {
+    public void resign(ResignCommand command, Session session) {
         String authToken = command.getAuthToken();
         String username = us.getUsername(authToken);
+        ChessGame.TeamColor color = command.getPlayerColor();
         Integer gameID = command.getGameID();
         var gameMap = gs.getGameMap(gameID);
 
@@ -162,7 +176,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
         String opponentUsername;
         ChessGame game = gs.getGame(gameID);
-        if (username.equals(whiteUsername)) {
+        if (color.equals(ChessGame.TeamColor.WHITE)) {
             opponentUsername = blackUsername;
         } else {
             opponentUsername = whiteUsername;
@@ -174,10 +188,10 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             connections.sendMessage(session, new ErrorMessage("Error: cannot resign, game is already over"));
         } else {
             gs.setGameStatusOver(gameID);
-            if (username.equals(whiteUsername)) {
+            if (color.equals(ChessGame.TeamColor.WHITE)) {
                 gs.updateGame(gameID, null, blackUsername, game);
 
-            } else if (username.equals(blackUsername)){
+            } else if (color.equals(ChessGame.TeamColor.BLACK)){
                 gs.updateGame(gameID, whiteUsername, null, game);
             }
             connections.broadcast(gameID, null, new NotificationMessage(username + " resigned. " + opponentUsername + " wins!"));

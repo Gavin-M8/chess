@@ -262,9 +262,11 @@ public class MySQLDataAccess implements DataAccess {
     }
 
     public void updateGame(Integer gameID, GameData updatedGame) throws DataAccessException{
-        String statement = "UPDATE games SET game=? WHERE gameID=?";
+        String whiteUsername = updatedGame.getWhiteUsername();
+        String blackUsername = updatedGame.getBlackUsername();
+        String statement = "UPDATE games SET whiteUsername=?, blackUsername=?, game=? WHERE gameID=?";
         String gameJson = new Gson().toJson(updatedGame);
-        executeUpdate(statement, gameJson, gameID);
+        executeUpdate(statement, whiteUsername, blackUsername, gameJson, gameID);
     }
 
 

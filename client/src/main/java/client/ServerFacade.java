@@ -3,17 +3,17 @@ package client;
 import chess.ChessGame;
 import com.google.gson.Gson;
 
-import java.io.IOException;
 import java.net.*;
 import java.net.http.*;
 import java.net.http.HttpRequest.BodyPublisher;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse.BodyHandlers;
 
-import jakarta.websocket.DeploymentException;
 import model.RequestObject.*;
 import model.ResponseObject.*;
+import websocket.commands.LeaveGameCommand;
 import websocket.commands.MakeMoveCommand;
+import websocket.commands.ResignCommand;
 import websocket.commands.UserGameCommand;
 import websocket.messages.ServerMessageObserver;
 
@@ -28,12 +28,22 @@ public class ServerFacade {
         try {
             this.observer = observer;
             this.serverURL = serverURL;
-            this.ws = new WebSocketCommunicator(serverURL, observer);
+            this.ws = new WebSocketCommunicator(observer);
         } catch (Exception e) {
             System.out.println("Error: " + e.getMessage());
         }
 
     }
+
+        public void ensureWebSocket() {
+            try {
+                if (ws == null) {
+                    this.ws = new WebSocketCommunicator(observer);
+                }
+            } catch (Exception e) {
+                System.out.println("WebSocket Error: " + e.getMessage());
+            }
+        }
 
         public void connect(UserGameCommand command) {
             ws.send(command);
@@ -43,11 +53,11 @@ public class ServerFacade {
             ws.send(command);
         }
 
-        public void leave(UserGameCommand command) {
+        public void leave(LeaveGameCommand command) {
             ws.send(command);
         }
 
-        public void resign(UserGameCommand command) {
+        public void resign(ResignCommand command) {
             ws.send(command);
         }
 

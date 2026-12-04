@@ -13,13 +13,11 @@ import java.util.concurrent.CountDownLatch;
 @ClientEndpoint
 public class WebSocketCommunicator {
 
-    private String url;
     private ServerMessageObserver observer;
     private Session session;
 
-    public WebSocketCommunicator(String url, ServerMessageObserver observer) throws URISyntaxException, DeploymentException, IOException {
+    public WebSocketCommunicator(ServerMessageObserver observer) throws URISyntaxException, DeploymentException, IOException {
         try {
-            this.url = "ws://localhost:8080";
             this.observer = observer;
             WebSocketContainer container = ContainerProvider.getWebSocketContainer();
             this.session = container.connectToServer(this, new URI("ws://localhost:8080/ws"));
