@@ -37,9 +37,6 @@ public class WebSocketCommunicator {
             if (this.session != null && this.session.isOpen()) {
                 this.session.getBasicRemote().sendText(json);
             }
-            else {
-                System.out.println("WebSocket Error: session is null or not open");
-            }
         } catch (Exception e) {
             System.out.println("WebSocket Error: " + e.getMessage());
         }

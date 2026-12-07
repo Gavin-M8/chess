@@ -3,9 +3,7 @@ package client;
 import chess.*;
 import model.ResponseObject.*;
 import ui.EscapeSequences;
-import websocket.commands.LeaveGameCommand;
 import websocket.commands.MakeMoveCommand;
-import websocket.commands.ResignCommand;
 import websocket.commands.UserGameCommand;
 import websocket.messages.*;
 
@@ -36,7 +34,7 @@ public class ChessClient implements ServerMessageObserver {
             case LOAD_GAME -> {
                 LoadGameMessage loadGameMessage = (LoadGameMessage) message;
                 currentGame = loadGameMessage.getGame();
-                redrawBoard(null);
+                System.out.println("\n" + redrawBoard(null) + EscapeSequences.RESET_ALL);
             }
             case NOTIFICATION -> {
                 NotificationMessage notificationMessage = (NotificationMessage) message;
@@ -82,6 +80,7 @@ public class ChessClient implements ServerMessageObserver {
     }
     
     public boolean canPromote(ChessBoard board, ChessPosition startPosition, ChessPosition endPosition) {
+        if (board.getPiece(startPosition) == null) return false;
         if (board.getPiece(startPosition).getPieceType() == ChessPiece.PieceType.PAWN) {
             if (isPromotionRow(board.getPiece(startPosition).getTeamColor(), endPosition.getRow())) {
                 return true;
@@ -110,6 +109,18 @@ public class ChessClient implements ServerMessageObserver {
         char colChar = positionString.charAt(0);
         char rowChar = positionString.charAt(1);
 
+        int row = 0;
+        switch (rowChar) {
+            case '1' -> row = 1;
+            case '2' -> row = 2;
+            case '3' -> row = 3;
+            case '4' -> row = 4;
+            case '5' -> row = 5;
+            case '6' -> row = 6;
+            case '7' -> row = 7;
+            case '8' -> row = 8;
+        }
+
         int col = 0;
         switch (colChar) {
             case 'a' -> col = 1;
@@ -122,7 +133,7 @@ public class ChessClient implements ServerMessageObserver {
             case 'h' -> col = 8;
         }
 
-        return new ChessPosition(rowChar, col);
+        return new ChessPosition(row, col);
     }
 
     public String highlightMoves() {
@@ -156,6 +167,7 @@ public class ChessClient implements ServerMessageObserver {
     }
 
     public void connect(UserGameCommand command) {
+        server.ensureWebSocket();
         server.connect(command);
     }
 
@@ -388,6 +400,7 @@ public class ChessClient implements ServerMessageObserver {
                 } catch (NumberFormatException e) {
                     return "Invalid gameNumber: please input a number";
                 }
+                listGames(authToken);
                 if (!gamesList.containsKey(gameNumberInput)) {
                     return "Invalid gameNumber: game does not exist";
                 }

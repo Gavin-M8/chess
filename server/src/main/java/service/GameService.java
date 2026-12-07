@@ -111,23 +111,21 @@ public class GameService {
 
     public ChessGame makeMove(String authToken, Integer gameID, ChessMove move) {
         try {
-            ChessGame.TeamColor playerColor;
             GameData gameData = da.getGame(gameID);
-
-            if (da.getUsername(authToken).equals(gameData.getWhiteUsername())) {
-                playerColor = ChessGame.TeamColor.WHITE;
-            } else if (da.getUsername(authToken).equals(gameData.getBlackUsername())) {
-                playerColor = ChessGame.TeamColor.BLACK;
-            } else {
-                return null;
-            }
 
             ChessGame game = gameData.getChessGame();
             ChessBoard board = game.getBoard();
             ChessPosition start = move.getStartPosition();
-            ChessGame.TeamColor moveColor = board.getPiece(start).getTeamColor();
+            ChessPiece piece = board.getPiece(start);
 
-            if (!moveColor.equals(playerColor)) {
+            if (piece == null) {
+                return null;
+            }
+
+            ChessGame.TeamColor moveColor = piece.getTeamColor();
+            ChessGame.TeamColor teamTurn = game.getTeamTurn();
+
+            if (!moveColor.equals(teamTurn)) {
                 return null;
             } else if (game.isGameOver) {
                 return null;

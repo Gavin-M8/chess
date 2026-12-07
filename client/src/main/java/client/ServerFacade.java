@@ -11,9 +11,7 @@ import java.net.http.HttpResponse.BodyHandlers;
 
 import model.RequestObject.*;
 import model.ResponseObject.*;
-import websocket.commands.LeaveGameCommand;
 import websocket.commands.MakeMoveCommand;
-import websocket.commands.ResignCommand;
 import websocket.commands.UserGameCommand;
 import websocket.messages.ServerMessageObserver;
 
@@ -56,6 +54,7 @@ public class ServerFacade {
         public void leave(UserGameCommand command) {
             ws.send(command);
             ws.stop();
+            ws = null;
         }
 
         public void resign(UserGameCommand command) {

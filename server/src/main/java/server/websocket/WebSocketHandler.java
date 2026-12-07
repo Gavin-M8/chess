@@ -12,15 +12,11 @@ import io.javalin.websocket.WsMessageHandler;
 import org.eclipse.jetty.websocket.api.Session;
 import service.GameService;
 import service.UserService;
-import websocket.commands.LeaveGameCommand;
 import websocket.commands.MakeMoveCommand;
-import websocket.commands.ResignCommand;
 import websocket.commands.UserGameCommand;
 import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
-
-import java.util.Map;
 
 public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler {
 
@@ -51,14 +47,8 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                 MakeMoveCommand moveCommand = new Gson().fromJson(json, MakeMoveCommand.class);
                 makeMove(moveCommand, ctx.session);
             }
-            case LEAVE -> {
-                LeaveGameCommand leaveGameCommand = new Gson().fromJson(json, LeaveGameCommand.class);
-                leave(leaveGameCommand, ctx.session);
-            }
-            case RESIGN -> {
-                ResignCommand resignCommand = new Gson().fromJson(json, ResignCommand.class);
-                resign(resignCommand, ctx.session);
-            }
+            case LEAVE -> leave(command, ctx.session);
+            case RESIGN -> resign(command, ctx.session);
         }
     }
 
