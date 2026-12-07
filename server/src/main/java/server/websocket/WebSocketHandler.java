@@ -68,7 +68,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     }
 
 
-    public void leave(LeaveGameCommand command,  Session session) {
+    public void leave(UserGameCommand command,  Session session) {
         if (command.getAuthToken() == null) {
             connections.sendMessage(session, new ErrorMessage("Error: Unauthenticated"));
             return;
@@ -76,12 +76,6 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
         String authToken = command.getAuthToken();
         Integer gameID = command.getGameID();
-        ChessGame.TeamColor color = command.getPlayerColor();
-
-        if (color == null) {
-            connections.sendMessage(session, new ErrorMessage("Error: No player color"));
-            return;
-        }
 
         connections.remove(gameID, session);
         String username = us.getUsername(authToken);
@@ -90,14 +84,16 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         String blackUsername = (String) gameMap.get("blackUsername");
         var game = gs.getGame(gameID);
 
-        if (color.equals(ChessGame.TeamColor.WHITE)) {
+        if (username.equals(whiteUsername) && username.equals(blackUsername)) {
+            gs.updateGame(gameID, null, null, game);
+        } else if (username.equals(whiteUsername)){
             gs.updateGame(gameID, null, blackUsername, game);
-        } else if (color.equals(ChessGame.TeamColor.BLACK)){
+        } else if (username.equals(blackUsername)) {
             gs.updateGame(gameID, whiteUsername, null, game);
         }
 
-
         connections.broadcast(gameID, authToken, new NotificationMessage(username + " has left the game."));
+        session.close();
     }
 
     public void connect(UserGameCommand command, Session session) {
@@ -190,7 +186,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         }
     }
 
-    public void resign(ResignCommand command, Session session) {
+    public void resign(UserGameCommand command, Session session) {
         if (command.getAuthToken() == null) {
             connections.sendMessage(session, new ErrorMessage("Error: Unauthenticated"));
             return;
@@ -198,42 +194,23 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
         String authToken = command.getAuthToken();
         String username = us.getUsername(authToken);
-        ChessGame.TeamColor color = command.getPlayerColor();
-
-        if (color == null) {
-            connections.sendMessage(session, new ErrorMessage("Error: No player color"));
-            return;
-        }
-
         Integer gameID = command.getGameID();
         var gameMap = gs.getGameMap(gameID);
-
         String whiteUsername = (String) gameMap.get("whiteUsername");
         String blackUsername = (String) gameMap.get("blackUsername");
-
-        String opponentUsername;
         ChessGame game = gs.getGame(gameID);
-        if (color.equals(ChessGame.TeamColor.WHITE)) {
-            opponentUsername = blackUsername;
-        } else {
-            opponentUsername = whiteUsername;
-        }
 
         if (game == null) {
             connections.sendMessage(session, new ErrorMessage("Error: game not valid"));
         } else if (game.isGameOver) {
             connections.sendMessage(session, new ErrorMessage("Error: cannot resign, game is already over"));
-        } else {
+        } else if (!username.equals(whiteUsername) && !username.equals(blackUsername)) {
+            connections.sendMessage(session, new ErrorMessage("Error: cannot resign as an observer"));
+        }
+        else {
             gs.setGameStatusOver(gameID);
-            if (color.equals(ChessGame.TeamColor.WHITE)) {
-                gs.updateGame(gameID, null, blackUsername, game);
-
-            } else if (color.equals(ChessGame.TeamColor.BLACK)){
-                gs.updateGame(gameID, whiteUsername, null, game);
-            }
-            connections.broadcast(gameID, null, new NotificationMessage(username + " resigned. " + opponentUsername + " wins!"));
+            connections.broadcast(gameID, null, new NotificationMessage(username + " has resigned. "));
             connections.remove(gameID, session);
-            session.close();
         }
     }
 

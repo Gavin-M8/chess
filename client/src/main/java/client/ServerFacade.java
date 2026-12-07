@@ -53,11 +53,12 @@ public class ServerFacade {
             ws.send(command);
         }
 
-        public void leave(LeaveGameCommand command) {
+        public void leave(UserGameCommand command) {
             ws.send(command);
+            ws.stop();
         }
 
-        public void resign(ResignCommand command) {
+        public void resign(UserGameCommand command) {
             ws.send(command);
         }
 

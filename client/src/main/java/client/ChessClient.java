@@ -140,7 +140,7 @@ public class ChessClient implements ServerMessageObserver {
 
     public void leave() {
         server.ensureWebSocket();
-        server.leave(new LeaveGameCommand(authToken, currentGameID, currentColor));
+        server.leave(new UserGameCommand(UserGameCommand.CommandType.LEAVE, authToken, currentGameID));
         userState = UserState.LOGGED_IN;
     }
 
@@ -150,7 +150,7 @@ public class ChessClient implements ServerMessageObserver {
         String input = scanner.nextLine().toLowerCase(Locale.ROOT);
         if (input.equals("yes")) {
             server.ensureWebSocket();
-            server.resign(new ResignCommand(authToken, currentGameID, currentColor));
+            server.resign(new UserGameCommand(UserGameCommand.CommandType.RESIGN, authToken, currentGameID));
         }
         userState = UserState.LOGGED_IN;
     }

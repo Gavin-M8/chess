@@ -56,4 +56,14 @@ public class WebSocketCommunicator {
         }
         observer.notify(message);
     }
+
+    public void stop() {
+        try {
+            if (this.session != null && this.session.isOpen()) {
+                this.session.close();
+            }
+        } catch (Exception e) {
+            System.out.println("WebSocket Error: " + e.getMessage());
+        }
+    }
 }
