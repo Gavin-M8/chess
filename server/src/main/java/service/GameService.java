@@ -117,6 +117,9 @@ public class GameService {
             ChessBoard board = game.getBoard();
             ChessPosition start = move.getStartPosition();
             ChessPiece piece = board.getPiece(start);
+            String username = da.getUsername(authToken);
+            String whiteUsername = gameData.getWhiteUsername();
+            String blackUsername = gameData.getBlackUsername();
 
             if (piece == null) {
                 return null;
@@ -125,9 +128,14 @@ public class GameService {
             ChessGame.TeamColor moveColor = piece.getTeamColor();
             ChessGame.TeamColor teamTurn = game.getTeamTurn();
 
+            boolean notWhiteTriesMove = (moveColor == ChessGame.TeamColor.WHITE  && !username.equals(whiteUsername));
+            boolean notBlackTriesMove = (moveColor == ChessGame.TeamColor.BLACK && !username.equals(blackUsername));
+
             if (!moveColor.equals(teamTurn)) {
                 return null;
             } else if (game.isGameOver) {
+                return null;
+            } else if (notWhiteTriesMove || notBlackTriesMove) {
                 return null;
             } else {
                 try {

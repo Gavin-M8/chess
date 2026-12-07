@@ -168,7 +168,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             } else if (result.isInCheck(nextTurnColor)) {
                 connections.broadcast(command.getGameID(), null, new LoadGameMessage(result));
                 connections.broadcast(command.getGameID(), command.getAuthToken(), new NotificationMessage(moverUsername + " moved from " + startPosString + " to " + endPosString));
-                connections.broadcast(command.getGameID(), null, new NotificationMessage(opponentUsername + "is in check!"));
+                connections.broadcast(command.getGameID(), null, new NotificationMessage(opponentUsername + " is in check!"));
             } else {
                 connections.broadcast(command.getGameID(), null, new LoadGameMessage(result));
                 connections.broadcast(command.getGameID(), command.getAuthToken(), new NotificationMessage(moverUsername + " moved from " + startPosString + " to " + endPosString));
