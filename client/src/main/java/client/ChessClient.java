@@ -176,8 +176,10 @@ public class ChessClient implements ServerMessageObserver {
         String renderedBoard;
         if (currentColor == ChessGame.TeamColor.WHITE) {
             renderedBoard = RenderBoard.renderBoard(board, RenderBoard.RenderPerspective.WHITE, moves);
-        } else {
+        } else if (currentColor == ChessGame.TeamColor.BLACK){
             renderedBoard = RenderBoard.renderBoard(board, RenderBoard.RenderPerspective.BLACK, moves);
+        } else {
+            renderedBoard = RenderBoard.renderBoard(board, RenderBoard.RenderPerspective.WHITE, moves);
         }
         return renderedBoard;
     }
